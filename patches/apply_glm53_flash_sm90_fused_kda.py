@@ -77,7 +77,11 @@ def main() -> None:
             (
                 '    if major != 10:\n        raise NotImplementedError("packed fused KDA T>1 currently requires SM10x")',
                 '    if major < 9:\n        raise NotImplementedError("packed fused KDA T>1 requires SM90+")',
-            )
+            ),
+            (
+                "    if num_heads not in (12, 16, 24, 32, 48, 64, 96):",
+                "    if num_heads not in (8, 12, 16, 24, 32, 48, 64, 96):",
+            ),
         ],
     )
 
@@ -85,11 +89,15 @@ def main() -> None:
         kda_path,
         [
             (
+                "        heads = (12, 16, 24, 32, 48, 64, 96)",
+                "        heads = (8, 12, 16, 24, 32, 48, 64, 96)",
+            ),
+            (
                 "        and current_platform.is_device_capability_family(100)\n"
                 "        and num_heads in heads",
                 "        and current_platform.has_device_capability(90)\n"
                 "        and num_heads in heads",
-            )
+            ),
         ],
     )
 

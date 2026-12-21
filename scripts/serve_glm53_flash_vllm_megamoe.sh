@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Winning high-throughput Hopper (8x H200 SM90) launcher for GLM-5.3-Flash (320B).
-# Verified 8/8 correctness (incl. 88K uncached needle in 5.72s) and 50,011 tok/s (6,251 tok/s/GPU).
+# Verified 8/8 correctness (incl. 88K uncached needle in 5.72s) and 58,592 tok/s (7,324 tok/s/GPU).
 #
 # Prerequisites:
 #   python3 patches/apply_glm53_flash_sm90_fused_kda.py

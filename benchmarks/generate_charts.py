@@ -40,12 +40,15 @@ def load_rows(*filenames: str) -> dict[str, dict[int, dict[str, Any]]]:
 SERIES_SPEC = [
     {
         "id": "vllm_dp8_ep8_bf16kda_mtp1",
-        "label": "vLLM DP8+EP8 SM90 MegaMoE + SM90 Fused KDA + BF16 KDA (MTP=1, Peak 50.0K)",
+        "label": "vLLM DP8+EP8 SM90 MegaMoE + SM90 Fused KDA + BF16 KDA (MTP=1, Peak 58.6K)",
         "short": "vLLM SM90 MegaMoE + FusedKDA + BF16 (MTP=1)",
         "color": "#38bdf8",
         "width": 3.0,
         "dash": "",
-        "files": ["vllm_glm53_flash_dp8_ep8_megamoe_sm90_bf16kda_mtp1.json"],
+        "files": [
+            "vllm_glm53_flash_dp8_ep8_megamoe_sm90_bf16kda_mtp1.json",
+            "vllm_glm53_flash_dp8_ep8_megamoe_sm90_bf16kda_mtp1_api8.json",
+        ],
     },
     {
         "id": "vllm_dp8_ep8_fp32kda_mtp2",
@@ -58,12 +61,30 @@ SERIES_SPEC = [
     },
     {
         "id": "vllm_2xtp4_sm90_fusedkda",
-        "label": "2× vLLM TP=4 + sglang-router + SM90 Fused KDA + TMA Conv (MTP=3)",
+        "label": "2× vLLM TP=4 + sglang-router + SM90 Fused KDA + TMA Conv (MTP=3, 401 @ C=1)",
         "short": "2× vLLM TP=4 + SM90 FusedKDA (MTP=3)",
         "color": "#34d399",
         "width": 2.5,
         "dash": "",
         "files": ["vllm_glm53_flash_2xtp4_sm90_fusedkda_mtp3.json"],
+    },
+    {
+        "id": "sglang_tp8_eagle5_kdaptpc",
+        "label": "SGLang TP=8 EAGLE k=5 + Hopper KDA FP8 PTPC + Fused Verify (368 @ C=1)",
+        "short": "SGLang TP=8 EAGLE-5 + KDA-PTPC",
+        "color": "#f472b6",
+        "width": 2.2,
+        "dash": "",
+        "files": ["sglang_glm53_flash_tp8_eagle5_kdaptpc.json"],
+    },
+    {
+        "id": "vllm_tp8_h8_mtp5",
+        "label": "vLLM TP=8 DeepGEMM + SM90 Fused KDA (H=8) + MTP=5 (2.39s 88K needle)",
+        "short": "vLLM TP=8 DeepGEMM + SM90 FusedKDA (MTP=5)",
+        "color": "#fbbf24",
+        "width": 2.2,
+        "dash": "6,4",
+        "files": ["vllm_glm53_flash_tp8_sm90_fusedkda_h8_mtp5.json"],
     },
     {
         "id": "vllm_2xtp4_stock_triton",
@@ -77,7 +98,7 @@ SERIES_SPEC = [
 ]
 
 
-def x_map(c: int, x0: float, w: float, c_max: int = 2560) -> float:
+def x_map(c: int, x0: float, w: float, c_max: int = 3072) -> float:
     return x0 + (math.log2(max(c, 1)) / math.log2(c_max)) * w
 
 
@@ -95,7 +116,7 @@ def esc(s: str) -> str:
 
 
 def build_two_panel_svg(series_data: list[dict[str, Any]]) -> str:
-    W, H = 1240, 560
+    W, H = 1240, 588
     p1_x, p1_y, p1_w, p1_h = 84, 92, 515, 340
     p2_x, p2_y, p2_w, p2_h = 684, 92, 515, 340
 
@@ -124,8 +145,8 @@ def build_two_panel_svg(series_data: list[dict[str, Any]]) -> str:
         out.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>')
         out.append(f'<text x="{px}" y="{py - 12}" class="ptitle">{esc(title)}</text>')
 
-    y1_max = 55000.0
-    for yv in [0, 10000, 20000, 30000, 40000, 50000]:
+    y1_max = 65000.0
+    for yv in [0, 10000, 20000, 30000, 40000, 50000, 60000]:
         yy = y_map(yv, p1_y, p1_h, y1_max)
         out.append(f'<line x1="{p1_x}" y1="{yy:.1f}" x2="{p1_x+p1_w}" y2="{yy:.1f}" stroke="#21262d" stroke-width="1"/>')
         lbl = f"{yv//1000}k" if yv > 0 else "0"
@@ -177,9 +198,9 @@ def build_two_panel_svg(series_data: list[dict[str, Any]]) -> str:
             out.append(f'<circle cx="{cx:.1f}" cy="{cy:.1f}" r="3.4" fill="{s["color"]}" stroke="#0d1117" stroke-width="1"/>')
 
     # Callout annotations
-    ax = x_map(1024, p1_x, p1_w)
-    ay = y_map(47502.0, p1_y, p1_h, y1_max)
-    out.append(f'<text x="{ax-8:.1f}" y="{ay-10:.1f}" text-anchor="end" fill="#38bdf8" class="anno">47,502 tok/s low (50,011 max @ C=1536)</text>')
+    ax = x_map(2048, p1_x, p1_w)
+    ay = y_map(58592.0, p1_y, p1_h, y1_max)
+    out.append(f'<text x="{ax-8:.1f}" y="{ay-10:.1f}" text-anchor="end" fill="#38bdf8" class="anno">58,592 tok/s (7,324/GPU, 4.3× stock)</text>')
 
     bx = x_map(512, p1_x, p1_w)
     by = y_map(9026.0, p1_y, p1_h, y1_max)
@@ -204,11 +225,11 @@ def build_two_panel_svg(series_data: list[dict[str, Any]]) -> str:
 
 
 def build_thinking_matrix_svg(series_data: list[dict[str, Any]]) -> str:
-    W, H = 1240, 480
+    W, H = 1240, 504
     pw, ph, py = 362, 290, 92
     xs = [68, 456, 844]
     efforts = [("low", "Low Thinking"), ("high", "High Thinking"), ("max", "Max Thinking")]
-    y_max = 55000.0
+    y_max = 65000.0
 
     out: list[str] = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
@@ -224,13 +245,13 @@ def build_thinking_matrix_svg(series_data: list[dict[str, Any]]) -> str:
         f'<rect width="{W}" height="{H}" rx="12" fill="#0d1117"/>',
         f'<rect x="1" y="1" width="{W-2}" height="{H-2}" rx="12" fill="none" stroke="#21262d" stroke-width="1.5"/>',
         '<text x="32" y="36" class="title">GLM-5.3-Flash Thinking Effort Matrix (low / high / max) — Aggregate tok/s on 8× H200</text>',
-        '<text x="32" y="56" class="sub">DP8+EP8 SM90 MegaMoE + SM90 Fused KDA + BF16 KDA hits 47.5K (low), 41.6K (high), and 50.0K (max) — 3.5×–3.8× stock peak</text>',
+        '<text x="32" y="56" class="sub">DP8+EP8 SM90 MegaMoE + SM90 Fused KDA + BF16 KDA hits 58.6K (low), 52.4K (high), and 53.5K (max) — 4.1×–4.3× stock peak</text>',
     ]
 
     for (eff, title), px in zip(efforts, xs):
         out.append(f'<rect x="{px}" y="{py}" width="{pw}" height="{ph}" rx="6" fill="#161b22" stroke="#30363d" stroke-width="1"/>')
         out.append(f'<text x="{px}" y="{py - 12}" class="ptitle">{title}</text>')
-        for yv in [0, 10000, 20000, 30000, 40000, 50000]:
+        for yv in [0, 10000, 20000, 30000, 40000, 50000, 60000]:
             yy = y_map(yv, py, ph, y_max)
             out.append(f'<line x1="{px}" y1="{yy:.1f}" x2="{px+pw}" y2="{yy:.1f}" stroke="#21262d" stroke-width="1"/>')
             if px == xs[0]:
@@ -330,7 +351,7 @@ def build_interactive_html(series_data: list[dict[str, Any]]) -> str:
 const SERIES = {payload};
 let effort = "low", metric = "agg_tps";
 const hidden = new Set();
-const CS = [1, 4, 16, 32, 64, 128, 256, 512, 1024, 1536, 2048, 2560];
+const CS = [1, 4, 16, 32, 64, 128, 256, 512, 1024, 1536, 2048, 2560, 3072];
 
 function render() {{
   const svg = document.getElementById("chart");
@@ -345,7 +366,7 @@ function render() {{
     }}
   }}
   yMax = metric === "agg_tps" ? Math.ceil(yMax / 5000) * 5000 : (metric === "per_user_dec_p50_tps" ? Math.max(420, Math.ceil(yMax / 50) * 50) : Math.ceil(yMax / 50) * 50);
-  const xm = c => x0 + (Math.log2(Math.max(c, 1)) / Math.log2(2560)) * pw;
+  const xm = c => x0 + (Math.log2(Math.max(c, 1)) / Math.log2(3072)) * pw;
   const ym = v => y0 + ph - (Math.max(v, 0) / yMax) * ph;
 
   let h = `<rect x="${{x0}}" y="${{y0}}" width="${{pw}}" height="${{ph}}" rx="6" fill="#0d1117" stroke="#30363d"/>`;
